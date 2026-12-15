@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EURO HUMANOID — Live Meeting Assistant</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#172033;background:#f3f5f8}
+*{box-sizing:border-box}body{margin:0}header{background:#101b31;color:white;padding:22px max(20px,calc((100% - 1120px)/2))}
+.brand{font-size:12px;letter-spacing:.16em;color:#a9bad6;font-weight:700}.head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:8px}h1{font-size:clamp(22px,4vw,30px);margin:0}.status{font-size:12px;border:1px solid #53627a;border-radius:20px;padding:7px 11px;color:#dce7f7}
+main{max-width:1120px;margin:26px auto;padding:0 18px}.intro{color:#5d687a;margin:0 0 18px;line-height:1.5}
+.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.listen{background:#174ea6;color:#fff;border:0;border-radius:12px;padding:14px 20px;font-size:15px;font-weight:700;cursor:pointer}.listen.recording{background:#b42318}.secondary{background:white;border:1px solid #d5dce7;border-radius:10px;padding:11px 15px;color:#263247;cursor:pointer}.hint{font-size:12px;color:#697589;line-height:1.5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{background:white;border:1px solid #e0e5ed;border-radius:16px;padding:19px;min-height:260px;box-shadow:0 3px 12px #17203308}.panel h2{font-size:16px;margin:0 0 5px}.sub{font-size:12px;color:#778397;margin-bottom:16px}.placeholder{color:#9aa4b3;line-height:1.55}.content{white-space:pre-wrap;line-height:1.6;color:#263247}.reply{font-size:18px;font-weight:600;line-height:1.55;color:#142d53}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}.tag{display:inline-block;font-size:11px;padding:5px 8px;border-radius:7px;background:#eef3fb;color:#315b95;margin-bottom:12px}.strategy{margin-top:16px;background:#fff;border:1px solid #e0e5ed;border-radius:14px;padding:17px}.strategy h3{font-size:14px;margin:0 0 8px}.strategy p{font-size:13px;color:#647084;line-height:1.5;margin:0}.footer{font-size:11px;color:#8791a1;text-align:center;margin:20px 0 30px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.panel{min-height:210px}.head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">EURO HUMANOID</div>
+  <div class="head"><h1>Live Meeting Assistant</h1><span class="status" id="status">Pronto · microfono non attivo</span></div>
+</header>
+<main>
+  <p class="intro">Premi il pulsante quando vuoi ascoltare una frase o un breve intervento. La trascrizione originale apparirà qui sotto. Il riconoscimento vocale richiede il permesso del microfono e una connessione internet; il supporto dipende dal browser.</p>
+  <div class="controls">
+    <button class="listen" id="listen">🎙️ Inizia ascolto</button>
+    <button class="secondary" id="clear">Azzera schermata</button>
+    <span class="hint">Ascolto a richiesta · premi di nuovo per fermare</span>
+  </div>
+  <div class="hint" id="support" style="margin:0 0 16px"></div>
+  <section class="grid">
+    <article class="panel">
+      <h2>1. Cosa ha detto l'interlocutore</h2>
+      <div class="sub">Trascrizione originale · lingua selezionata: inglese</div>
+      <span class="tag">TESTO RICONOSCIUTO</span>
+      <div class="content placeholder" id="original">La frase riconosciuta dal microfono apparirà qui.</div>
+      <div style="height:14px"></div>
+      <span class="tag">TRADUZIONE IN ITALIANO</span>
+      <div class="content placeholder" id="translation">La traduzione automatica sarà collegata nella fase successiva.</div>
+    </article>
+    <article class="panel">
+      <h2>2. Risposta suggerita</h2>
+      <div class="sub">Inglese semplice, naturale e adatto al contesto commerciale</div>
+      <span class="tag">RISPOSTA IN INGLESE</span>
+      <div class="content reply placeholder" id="reply">La risposta suggerita apparirà qui quando collegheremo l'agente AI commerciale.</div>
+      <div class="actions">
+        <button class="secondary" id="speak">🔊 Ascolta pronuncia</button>
+        <button class="secondary" id="copy">Copia risposta</button>
+      </div>
+    </article>
+  </section>
+  <section class="strategy">
+    <h3>3. Nota strategica EURO HUMANOID</h3>
+    <p id="strategy">L'agente AI analizzerà l'intento della domanda, suggerirà una risposta e segnalerà eventuali rischi commerciali o impegni da non assumere senza verifica.</p>
+  </section>
+  <div class="footer">Prototipo con riconoscimento vocale del browser. La registrazione non viene salvata da questa pagina; il trattamento audio può dipendere dal servizio vocale del browser.</div>
+</main>
+<script>
+const listen=document.getElementById('listen');
+const status=document.getElementById('status');
+const original=document.getElementById('original');
+const support=document.getElementById('support');
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null, recording=false, finalText='';
+if(!SpeechRecognition){
+  support.textContent='Questo browser non espone il riconoscimento vocale. Prova con Google Chrome aggiornato e consenti l’accesso al microfono.';
+  listen.disabled=true;listen.style.opacity='.5';
+}else{
+  recognition=new SpeechRecognition();
+  recognition.lang='en-US';
+  recognition.continuous=true;
+  recognition.interimResults=true;
+  recognition.onstart=()=>{recording=true;listen.classList.add('recording');listen.textContent='■ Termina ascolto';status.textContent='Ascolto attivo · parla ora';};
+  recognition.onresult=(event)=>{
+    let interim='';
+    for(let i=event.resultIndex;i<event.results.length;i++){
+      const transcript=event.results[i][0].transcript;
+      if(event.results[i].isFinal) finalText+=transcript+' ';
+      else interim+=transcript;
+    }
+    original.textContent=(finalText+interim).trim()||'In attesa della voce…';
+    original.classList.remove('placeholder');
+  };
+  recognition.onerror=(event)=>{
+    status.textContent=event.error==='not-allowed'?'Permesso microfono negato':'Errore audio: '+event.error;
+  };
+  recognition.onend=()=>{
+    recording=false;listen.classList.remove('recording');listen.textContent='🎙️ Inizia ascolto';
+    if(!status.textContent.startsWith('Errore')&&!status.textContent.includes('negato'))status.textContent='Ascolto terminato';
+  };
+  listen.addEventListener('click',()=>{
+    if(recording){recognition.stop();}
+    else{try{finalText='';original.textContent='In attesa della voce…';original.classList.remove('placeholder');recognition.start();}catch(e){status.textContent='Impossibile avviare: riprova tra qualche secondo';}}
+  });
+}
+document.getElementById('clear').addEventListener('click',()=>{
+  if(recording&&recognition)recognition.stop();
+  finalText='';
+  original.textContent='La frase riconosciuta dal microfono apparirà qui.';original.classList.add('placeholder');
+  document.getElementById('translation').textContent='La traduzione automatica sarà collegata nella fase successiva.';
+  document.getElementById('translation').classList.add('placeholder');
+  status.textContent='Pronto · microfono non attivo';
+});
+document.getElementById('speak').addEventListener('click',()=>{
+  const text=document.getElementById('reply').textContent;
+  if('speechSynthesis' in window && !document.getElementById('reply').classList.contains('placeholder')){
+    const u=new SpeechSynthesisUtterance(text);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u);
+  }else alert('La pronuncia sarà attiva quando l’agente AI genererà la risposta.');
+});
+document.getElementById('copy').addEventListener('click',async()=>{
+  const text=document.getElementById('reply').textContent;
+  try{await navigator.clipboard.writeText(text);alert('Testo copiato.');}
+  catch(e){alert('Copia non disponibile in questo contesto.');}
+});
+</script>
+</body>
+</html>
