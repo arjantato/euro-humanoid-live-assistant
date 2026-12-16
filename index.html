@@ -139,6 +139,7 @@ supabase.auth.onAuthStateChange((_event, session) => {
   showAssistant(session);
 });
 
+
 async function analyzeTranscript(transcript) {
   const { data: sessionResult } = await supabase.auth.getSession();
   const session = sessionResult.session;
@@ -150,7 +151,6 @@ async function analyzeTranscript(transcript) {
   }
 
   setStatus("Analisi AI in corso...");
-
   $("translation").textContent = "Elaborazione in corso...";
   $("reply").textContent = "Elaborazione in corso...";
   $("replyItalian").textContent = "Elaborazione in corso...";
@@ -177,6 +177,81 @@ async function analyzeTranscript(transcript) {
         })
       }
     );
+
+    const raw = await response.text();
+
+    if (!response.ok) {
+      throw new Error("Errore server " + response.status + ": " + raw);
+    }
+
+    const result = JSON.parse(raw);
+
+    if (!result.success || !result.answer) {
+      throw new Error("Risposta dell'agente non valida.");
+    }
+
+    const answer = result.answer;
+
+    function extractSection(title, nextTitle) {
+      const start = answer.indexOf(title);
+      if (start === -1) return "Sezione non disponibile.";
+
+      const contentStart = start + title.length;
+      const end = nextTitle
+        ? answer.indexOf(nextTitle, contentStart)
+        : answer.length;
+
+      return answer.substring(
+        contentStart,
+        end === -1 ? answer.length : end
+      ).trim();
+    }
+
+    $("translation").textContent =
+      extractSection("1. Traduzione della domanda:", "2. Risposta suggerita in inglese:");
+
+    $("reply").textContent =
+      extractSection("2. Risposta suggerita in inglese:", "3. Traduzione della risposta:");
+
+    $("replyItalian").textContent =
+      extractSection("3. Traduzione della risposta:", "4. Intento commerciale:");
+
+    $("strategy").textContent =
+      "INTENTO COMMERCIALE\n" +
+      extractSection("4. Intento commerciale:", "5. Rischi e possibili impegni:") +
+      "\n\nRISCHI E POSSIBILI IMPEGNI\n" +
+      extractSection("5. Rischi e possibili impegni:", "6. Valutazione:") +
+      "\n\nVALUTAZIONE\n" +
+      extractSection("6. Valutazione:", null);
+
+    $("reply").classList.remove("placeholder");
+    setStatus("Analisi completata");
+
+  } catch (error) {
+    setStatus("Errore durante l'analisi");
+    $("strategy").textContent = error.message;
+  }
+}
+
+
+  try {
+    const response = await fetch(
+      `${SUPABASE_URL}/functions/v1/eurohumanoid-live-assistant`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_KEY,
+          "Authorization": `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          transcript,
+          context:
+            "EURO HUMANOID è un distributore europeo multimarca " +
+            "di robot umanoidi. Modello prevalentemente su ordinazione. " +
+            "Obiettivo: partnership commerciali a lungo termine. " +
+            "Non assumere impegni su prezzi, esclusiva, quantità o garanzie.",
+         c
 
     const raw = await response.text();
 
