@@ -193,20 +193,29 @@ async function analyzeTranscript(transcript) {
 
     const answer = result.answer;
 
-    function extractSection(title, nextTitle) {
-      const start = answer.indexOf(title);
-      if (start === -1) return "Sezione non disponibile.";
+   function extractSection(title, nextTitle) {
+  const clean = text => text
+    .replace(/\*\*/g, "")
+    .replace(/^#+\s*/gm, "")
+    .trim();
 
-      const contentStart = start + title.length;
-      const end = nextTitle
-        ? answer.indexOf(nextTitle, contentStart)
-        : answer.length;
+  const normalized = clean(answer);
 
-      return answer.substring(
-        contentStart,
-        end === -1 ? answer.length : end
-      ).trim();
-    }
+  const start = normalized.toLowerCase().indexOf(title.toLowerCase());
+
+  if (start === -1) return "Sezione non disponibile.";
+
+  const contentStart = start + title.length;
+
+  const end = nextTitle
+    ? normalized.toLowerCase().indexOf(nextTitle.toLowerCase(), contentStart)
+    : normalized.length;
+
+  return normalized.substring(
+    contentStart,
+    end === -1 ? normalized.length : end
+  ).trim();
+}
 
     $("translation").textContent =
       extractSection("1. Traduzione della domanda:", "2. Risposta suggerita in inglese:");
