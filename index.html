@@ -217,8 +217,8 @@ async function analyzeTranscript(transcript) {
   ).trim();
 }
 
-    $("translation").textContent =
-      extractSection("1. Traduzione della domanda:", "2. Risposta suggerita in inglese:");
+   $("translation").textContent =
+      extractNumberedSection(1, 2);
 
     $("reply").textContent =
       extractSection("2. Risposta suggerita in inglese:", "3. Traduzione della risposta:");
