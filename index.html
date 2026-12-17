@@ -269,6 +269,7 @@ if (!SpeechRecognition) {
   };
 
   recognition.onend = () => {
+    console.log("ASCOLTO TERMINATO:", finalText);
     recording = false;
     $("listen").textContent = "🎙️ Inizia ascolto";
     if (finalText.trim()) analyzeTranscript(finalText.trim());
