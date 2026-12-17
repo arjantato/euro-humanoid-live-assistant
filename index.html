@@ -141,6 +141,7 @@ supabase.auth.onAuthStateChange((_event, session) => {
 
 
 async function analyzeTranscript(transcript) {
+  console.log("ANALISI AI AVVIATA:", transcript);
   const { data: sessionResult } = await supabase.auth.getSession();
   const session = sessionResult.session;
 
