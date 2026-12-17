@@ -234,59 +234,7 @@ async function analyzeTranscript(transcript) {
 }
 
 
-  try {
-    const response = await fetch(
-      `${SUPABASE_URL}/functions/v1/eurohumanoid-live-assistant`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": SUPABASE_KEY,
-          "Authorization": `Bearer ${session.access_token}`
-        },
-        body: JSON.stringify({
-          transcript,
-          context:
-            "EURO HUMANOID è un distributore europeo multimarca " +
-            "di robot umanoidi. Modello prevalentemente su ordinazione. " +
-            "Obiettivo: partnership commerciali a lungo termine. " +
-            "Non assumere impegni su prezzi, esclusiva, quantità o garanzie.",
-         c
-
-    const raw = await response.text();
-
-    if (!response.ok) {
-      throw new Error("Errore server " + response.status + ": " + raw);
-    }
-
-    let result;
-    try {
-      result = JSON.parse(raw);
-    } catch {
-      result = raw;
-    }
-
-    const output = typeof result === "string"
-      ? result
-      : JSON.stringify(result, null, 2);
-
-    $("translation").textContent =
-      "Consulta l'analisi AI qui sotto.";
-    $("reply").textContent = output;
-    $("replyItalian").textContent =
-      "La risposta completa dell'agente è riportata nel riquadro inglese.";
-    $("strategy").textContent =
-      "Verifica la risposta proposta prima di utilizzarla. " +
-      "Non assumere impegni commerciali senza conferma.";
-
-    $("reply").classList.remove("placeholder");
-    setStatus("Analisi completata");
-  } catch (error) {
-    setStatus("Errore durante l'analisi");
-    $("strategy").textContent = error.message;
-  }
-}
-
+ 
 const SpeechRecognition =
   window.SpeechRecognition || window.webkitSpeechRecognition;
 
